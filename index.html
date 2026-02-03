@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulatore Piano di Accumulo</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(to right, #2c3e50, #3498db);
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .input-section {
+            flex: 1;
+            min-width: 350px;
+            background-color: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .results-section {
+            flex: 2;
+            min-width: 700px;
+            background-color: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        h2 {
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+            font-size: 1.8em;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #34495e;
+            font-size: 1.05em;
+        }
+        
+        .input-with-unit {
+            position: relative;
+        }
+        
+        .unit {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+        
+        input[type="number"], select {
+            width: 100%;
+            padding: 14px 15px;
+            border: 2px solid #dfe6e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background-color: #f8f9fa;
+        }
+        
+        input[type="number"]:focus, select:focus {
+            border-color: #3498db;
+            outline: none;
+            background-color: white;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+        }
+        
+        .checkbox-group:hover {
+            background-color: #ecf0f1;
+        }
+        
+        .checkbox-group input {
+            margin-right: 15px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        
+        .checkbox-group label {
+            margin-bottom: 0;
+            cursor: pointer;
+            flex: 1;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        #simulateBtn {
+            background: linear-gradient(to right, #2c3e50, #3498db);
+            color: white;
+        }
+        
+        #simulateBtn:hover {
+            background: linear-gradient(to right, #1a252f, #2980b9);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(41, 128, 185, 0.3);
+        }
+        
+        #resetBtn {
+            background: linear-gradient(to right, #e74c3c, #e67e22);
+            color: white;
+        }
+        
+        #resetBtn:hover {
+            background: linear-gradient(to right, #c0392b, #d35400);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+        }
+        
+        .results-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .result-card {
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            border-radius: 10px;
+            padding: 25px;
+            border-left: 6px solid #3498db;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .result-card h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            font-size: 1.2em;
+            margin-bottom: 15px;
+        }
+        
+        .result-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 10px 0;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .result-detail {
+            color: #7f8c8d;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 350px;
+            width: 100%;
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        
+        .explanation {
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            border-radius: 10px;
+            padding: 30px;
+            margin-top: 50px;
+            font-size: 1em;
+            color: #555;
+            border-left: 6px solid #9b59b6;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        
+        .explanation h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+        }
+        
+        .explanation ul {
+            padding-left: 20px;
+            margin: 15px 0;
+        }
+        
+        .explanation li {
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        
+        .credits {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 1em;
+            border-top: 1px solid #dfe6e9;
+            padding-top: 30px;
+        }
+        
+        @media (max-width: 1200px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .input-section, .results-section {
+                min-width: 100%;
+            }
+            
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .results-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            font-style: italic;
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            color: #e74c3c;
+            font-weight: bold;
+            padding: 15px;
+            background-color: #fadbd8;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .input-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .input-row .input-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            margin-left: 5px;
+            color: #3498db;
+            cursor: help;
+        }
+        
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 300px;
+            background-color: #2c3e50;
+            color: white;
+            text-align: left;
+            border-radius: 6px;
+            padding: 15px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.9em;
+            font-weight: normal;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .info-icon {
+            font-size: 0.9em;
+            background-color: #3498db;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+        }
+        
+        .highlight {
+            background-color: #fff9e6;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #f1c40f;
+            margin-bottom: 25px;
+        }
+        
+        .highlight h4 {
+            color: #d35400;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Simulatore Piano di Accumulo</h1>
+            <p class="subtitle">Simula l'andamento di un Piano di Accumulo Capitale (PAC) utilizzando il metodo Monte Carlo per valutare diversi scenari di investimento</p>
+        </header>
+        
+        <div class="app-container">
+            <div class="input-section">
+                <h2>Parametri di Input</h2>
+                
+                <div class="error" id="errorMessage"></div>
+                
+                <div class="highlight">
+                    <h4>📊 Informazioni importanti</h4>
+                    <p>Questa simulazione utilizza la distribuzione log-normale per i rendimenti, che è più realistica per modellare gli investimenti finanziari. I risultati sono frutto di simulazioni statistiche e non costituiscono una previsione certa.</p>
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="initialInvestment">
+                            Versamento iniziale (€)
+                            <span class="tooltip">
+                                <span class="info-icon">i</span>
+                                <span class="tooltiptext">Importo investito all'inizio del piano di accumulo</span>
+                            </span>
+                        </label>
+                        <div class="input-with-unit">
+                            <input type="number" id="initialInvestment" min="0" step="100" value="5000">
+                            <span class="unit">€</span>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="monthlyInvestment">
+                            Versamento mensile (€)
+                            <span class="tooltip">
+                                <span class="info-icon">i</span>
+                                <span class="tooltiptext">Importo investito ogni mese durante il periodo di accumulo</span>
+                            </span>
+                        </label>
+                        <div class="input-with-unit">
+                            <input type="number" id="monthlyInvestment" min="0" step="10" value="300">
+                            <span class="unit">€</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="investmentYears">
+                            Anni di accumulo
+                            <span class="tooltip">
+                                <span class="info-icon">i</span>
+                                <span class="tooltiptext">Numero di anni durante i quali effettui i versamenti mensili</span>
+                            </span>
+                        </label>
+                        <div class="input-with-unit">
+                            <input type="number" id="investmentYears" min="1" max="50" value="20">
+                            <span class="unit">anni</span>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="holdingYears">
+                            Periodo di detenzione aggiuntivo
+                            <span class="tooltip">
+                                <span class="info-icon">i</span>
+                                <span class="tooltiptext">Anni aggiuntivi in cui tieni investito il capitale senza effettuare nuovi versamenti</span>
+                            </span>
+                        </label>
+                        <div class="input-with-unit">
+                            <input type="number" id="holdingYears" min="0" max="50" value="5">
+                            <span class="unit">anni</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="costPercentage">
+                            Costo su ogni versamento (%)
+                            <span class="tooltip">
+                                <span class="info-icon">i</span>
+                                <span class="tooltiptext">Percentuale di costo applicata a ogni versamento (iniziale e mensile)</span>
+                            </span>
+                        </label>
+                        <div class="input-with-unit">
+                            <input type="number" id="costPercentage" min="0" max="10" step="0.1" value="0.5">
+                            <span class="unit">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="expectedReturn">
+                            Rendimento annuo atteso (%)
+                            <span class="tooltip">
+                                <span class="info-icon">i</span>
+                                <span class="tooltiptext">Rendimento medio annuale atteso dall'investimento</span>
+                            </span>
+                        </label>
+                        <div class="input-with-unit">
+                            <input type="number" id="expectedReturn" min="0" max="50" step="0.1" value="6.5">
+                            <span class="unit">%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="volatility">
+                            Volatilità annua (%)
+                            <span class="tooltip">
+                                <span class="info-icon">i</span>
+                                <span class="tooltiptext">Deviazione standard dei rendimenti, misura della variabilità/rischio</span>
+                            </span>
+                        </label>
+                        <div class="input-with-unit">
+                            <input type="number" id="volatility" min="0" max="50" step="0.1" value="15">
+                            <span class="unit">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="taxation">Tassazione</label>
+                        <select id="taxation">
+                            <option value="0">0%</option>
+                            <option value="0.125">12.5%</option>
+                            <option value="0.26" selected>26%</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="adjustInflation" checked>
+                    <label for="adjustInflation">
+                        Adeguamento della quota mensile all'inflazione (2% annuo)
+                        <span class="tooltip">
+                            <span class="info-icon">i</span>
+                            <span class="tooltiptext">Aumenta il versamento mensile del 2% ogni anno per compensare l'inflazione</span>
+                        </span>
+                    </label>
+                </div>
+                
+                <div class="input-group">
+                    <label for="simulations">
+                        Numero di simulazioni Monte Carlo
+                        <span class="tooltip">
+                            <span class="info-icon">i</span>
+                            <span class="tooltiptext">Numero di scenari casuali generati per la simulazione. Valori più alti danno risultati più precisi ma richiedono più tempo</span>
+                        </span>
+                    </label>
+                    <input type="number" id="simulations" min="100" max="20000" step="100" value="5000">
+                </div>
+                
+                <div class="button-group">
+                    <button id="simulateBtn">
+                        <span>🎲 Avvia Simulazione</span>
+                    </button>
+                    <button id="resetBtn">
+                        <span>🔄 Reimposta Valori</span>
+                    </button>
+                </div>
+                
+                <div class="loading" id="loadingIndicator">
+                    <div class="loading-spinner"></div>
+                    <p>Calcolo in corso... Attendere prego.</p>
+                    <p>Sto generando <span id="simCount">5000</span> scenari di investimento...</p>
+                </div>
+            </div>
+            
+            <div class="results-section">
+                <h2>Risultati della Simulazione</h2>
+                
+                <div class="results-container">
+                    <div class="result-card">
+                        <h3>Capitale Totale Versato</h3>
+                        <div class="result-value" id="totalInvested">-</div>
+                        <div class="result-detail">Somma di tutti i versamenti effettuati, al netto dei costi</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h3>Valore Mediano Finale</h3>
+                        <div class="result-value" id="medianFinalValue">-</div>
+                        <div class="result-detail">50% delle simulazioni ha un valore superiore a questo</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h3>Intervallo al 95%</h3>
+                        <div class="result-value" id="confidenceInterval">-</div>
+                        <div class="result-detail">Il 95% dei risultati è compreso in questo intervallo</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h3>Drawdown Mediano</h3>
+                        <div class="result-value" id="medianDrawdown">-</div>
+                        <div class="result-detail">Massima perdita percentuale mediana durante l'investimento</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h3>Probabilità di Perdita</h3>
+                        <div class="result-value" id="lossProbability">-</div>
+                        <div class="result-detail">Probabilità di recuperare meno dell'investito al termine</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h3>Simulazioni Eseguite</h3>
+                        <div class="result-value" id="simulationsCount">-</div>
+                        <div class="result-detail">Numero di scenari simulati con il metodo Monte Carlo</div>
+                    </div>
+                </div>
+                
+                <h2>Visualizzazione Grafica</h2>
+                <div class="charts-container">
+                    <div class="chart-container">
+                        <canvas id="capitalChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="drawdownChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="explanation">
+            <h3>Come funziona la simulazione Monte Carlo</h3>
+            <p>La simulazione genera migliaia di possibili scenari per l'andamento del mercato finanziario, basandosi sui parametri forniti:</p>
+            <ul>
+                <li><strong>Distribuzione log-normale:</strong> I log-rendimenti (non i rendimenti diretti) sono distribuiti in modo gaussiano, con media e deviazione standard specificate. Questo approccio è più realistico perché i rendimenti finanziari non possono scendere sotto il -100%.</li>
+                <li><strong>Fase di accumulo:</strong> Per ogni mese del periodo di accumulo, viene generato un rendimento casuale dalla distribuzione log-normale. Il capitale viene aggiornato mensilmente con il versamento (al netto dei costi) e il rendimento generato.</li>
+                <li><strong>Fase di detenzione:</strong> Dopo il periodo di accumulo, il capitale rimane investito per gli anni aggiuntivi specificati, continuando a generare rendimenti ma senza nuovi versamenti.</li>
+                <li><strong>Adeguamento all'inflazione:</strong> Quando selezionato, il versamento mensile viene aumentato del 2% ogni anno per compensare l'inflazione.</li>
+                <li><strong>Costi e tassazione:</strong> Ad ogni versamento viene applicata la percentuale di costo specificata. Alla fine del periodo, viene applicata la tassazione solo sulle plusvalenze (se positive).</li>
+                <li><strong>Drawdown massimo:</strong> Calcolato come la massima perdita percentuale rispetto al picco precedente durante l'intero periodo di investimento.</li>
+            </ul>
+            <p>La simulazione Monte Carlo consente di valutare un'ampia gamma di scenari possibili, fornendo una visione probabilistica dei risultati attesi.</p>
+        </div>
+        
+        <div class="credits">
+            <p>Credit: Luigi Mauri e DeepSeek</p>
+        </div>
+    </div>
+
+    <script>
+        // Elementi DOM
+        const simulateBtn = document.getElementById('simulateBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+        const simCountElem = document.getElementById('simCount');
+        
+        // Elementi dei risultati
+        const totalInvestedElem = document.getElementById('totalInvested');
+        const medianFinalValueElem = document.getElementById('medianFinalValue');
+        const confidenceIntervalElem = document.getElementById('confidenceInterval');
+        const medianDrawdownElem = document.getElementById('medianDrawdown');
+        const lossProbabilityElem = document.getElementById('lossProbability');
+        const simulationsCountElem = document.getElementById('simulationsCount');
+        
+        // Grafici
+        let capitalChart = null;
+        let distributionChart = null;
+        let drawdownChart = null;
+        
+        // Formattazione valuta
+        const formatter = new Intl.NumberFormat('it-IT', {
+            style: 'currency',
+            currency: 'EUR',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+        
+        const percentFormatter = new Intl.NumberFormat('it-IT', {
+            style: 'percent',
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 2
+        });
+        
+        // Funzione per validare gli input
+        function validateInputs() {
+            const initialInvestment = parseFloat(document.getElementById('initialInvestment').value);
+            const monthlyInvestment = parseFloat(document.getElementById('monthlyInvestment').value);
+            const investmentYears = parseInt(document.getElementById('investmentYears').value);
+            const holdingYears = parseInt(document.getElementById('holdingYears').value);
+            const costPercentage = parseFloat(document.getElementById('costPercentage').value) / 100;
+            const expectedReturn = parseFloat(document.getElementById('expectedReturn').value) / 100;
+            const volatility = parseFloat(document.getElementById('volatility').value) / 100;
+            const simulations = parseInt(document.getElementById('simulations').value);
+            
+            errorMessage.style.display = 'none';
+            
+            if (initialInvestment < 0) {
+                showError('Il versamento iniziale non può essere negativo.');
+                return false;
+            }
+            
+            if (monthlyInvestment < 0) {
+                showError('Il versamento mensile non può essere negativo.');
+                return false;
+            }
+            
+            if (investmentYears < 1 || investmentYears > 50) {
+                showError('Il numero di anni di accumulo deve essere compreso tra 1 e 50.');
+                return false;
+            }
+            
+            if (holdingYears < 0 || holdingYears > 50) {
+                showError('Il periodo di detenzione aggiuntivo deve essere compreso tra 0 e 50 anni.');
+                return false;
+            }
+            
+            if (costPercentage < 0 || costPercentage > 0.1) {
+                showError('Il costo percentuale deve essere compreso tra 0% e 10%.');
+                return false;
+            }
+            
+            if (expectedReturn < 0 || expectedReturn > 0.5) {
+                showError('Il rendimento atteso deve essere compreso tra 0% e 50%.');
+                return false;
+            }
+            
+            if (volatility < 0 || volatility > 0.5) {
+                showError('La volatilità deve essere compresa tra 0% e 50%.');
+                return false;
+            }
+            
+            if (simulations < 100 || simulations > 20000) {
+                showError('Il numero di simulazioni deve essere compreso tra 100 e 20000.');
+                return false;
+            }
+            
+            return true;
+        }
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+        
+        // Funzione per reimpostare i valori di default
+        resetBtn.addEventListener('click', function() {
+            document.getElementById('initialInvestment').value = 5000;
+            document.getElementById('monthlyInvestment').value = 300;
+            document.getElementById('investmentYears').value = 20;
+            document.getElementById('holdingYears').value = 5;
+            document.getElementById('costPercentage').value = 0.5;
+            document.getElementById('expectedReturn').value = 6.5;
+            document.getElementById('volatility').value = 15;
+            document.getElementById('taxation').value = 0.26;
+            document.getElementById('adjustInflation').checked = true;
+            document.getElementById('simulations').value = 5000;
+            
+            // Resetta i risultati
+            totalInvestedElem.textContent = '-';
+            medianFinalValueElem.textContent = '-';
+            confidenceIntervalElem.textContent = '-';
+            medianDrawdownElem.textContent = '-';
+            lossProbabilityElem.textContent = '-';
+            simulationsCountElem.textContent = '-';
+            
+            // Distrugge i grafici esistenti
+            if (capitalChart) capitalChart.destroy();
+            if (distributionChart) distributionChart.destroy();
+            if (drawdownChart) drawdownChart.destroy();
+            
+            // Nasconde eventuali errori
+            errorMessage.style.display = 'none';
+        });
+        
+        // Funzione principale di simulazione
+        simulateBtn.addEventListener('click', function() {
+            if (!validateInputs()) return;
+            
+            // Ottieni i valori di input
+            const initialInvestment = parseFloat(document.getElementById('initialInvestment').value);
+            const monthlyInvestment = parseFloat(document.getElementById('monthlyInvestment').value);
+            const investmentYears = parseInt(document.getElementById('investmentYears').value);
+            const holdingYears = parseInt(document.getElementById('holdingYears').value);
+            const costPercentage = parseFloat(document.getElementById('costPercentage').value) / 100;
+            const expectedReturn = parseFloat(document.getElementById('expectedReturn').value) / 100;
+            const volatility = parseFloat(document.getElementById('volatility').value) / 100;
+            const taxation = parseFloat(document.getElementById('taxation').value);
+            const adjustInflation = document.getElementById('adjustInflation').checked;
+            const simulations = parseInt(document.getElementById('simulations').value);
+            
+            // Calcola il capitale totale versato (al netto dei costi)
+            const accumulationMonths = investmentYears * 12;
+            const holdingMonths = holdingYears * 12;
+            const totalMonths = accumulationMonths + holdingMonths;
+            
+            let totalInvested = initialInvestment * (1 - costPercentage); // Versamento iniziale al netto dei costi
+            let monthlyInvestmentAdjusted = monthlyInvestment * (1 - costPercentage); // Versamento mensile al netto dei costi
+            
+            if (adjustInflation) {
+                // Calcola il totale considerando l'aumento annuo del 2% e i costi
+                for (let year = 0; year < investmentYears; year++) {
+                    const inflationFactor = Math.pow(1.02, year);
+                    const yearMonthlyInvestment = monthlyInvestmentAdjusted * inflationFactor;
+                    
+                    // Per l'ultimo anno, potrebbe non essere completo
+                    const monthsThisYear = (year === investmentYears - 1) ? 
+                        accumulationMonths - year * 12 : 12;
+                    
+                    totalInvested += yearMonthlyInvestment * monthsThisYear;
+                }
+            } else {
+                totalInvested += monthlyInvestmentAdjusted * accumulationMonths;
+            }
+            
+            // Aggiorna il risultato del capitale totale versato
+            totalInvestedElem.textContent = formatter.format(totalInvested);
+            simulationsCountElem.textContent = simulations.toLocaleString('it-IT');
+            simCountElem.textContent = simulations.toLocaleString('it-IT');
+            
+            // Mostra l'indicatore di caricamento
+            loadingIndicator.style.display = 'block';
+            
+            // Esegui la simulazione in modo asincrono per non bloccare l'interfaccia
+            setTimeout(() => {
+                const results = runMonteCarloSimulation(
+                    initialInvestment,
+                    monthlyInvestment,
+                    investmentYears,
+                    holdingYears,
+                    costPercentage,
+                    expectedReturn,
+                    volatility,
+                    taxation,
+                    adjustInflation,
+                    simulations
+                );
+                
+                // Aggiorna i risultati testuali
+                updateResults(results, totalInvested);
+                
+                // Crea i grafici
+                createCharts(results);
+                
+                // Nascondi l'indicatore di caricamento
+                loadingIndicator.style.display = 'none';
+            }, 10);
+        });
+        
+        // Funzione per eseguire la simulazione Monte Carlo
+        function runMonteCarloSimulation(
+            initialInvestment,
+            monthlyInvestment,
+            investmentYears,
+            holdingYears,
+            costPercentage,
+            expectedReturn,
+            volatility,
+            taxation,
+            adjustInflation,
+            simulations
+        ) {
+            const accumulationMonths = investmentYears * 12;
+            const holdingMonths = holdingYears * 12;
+            const totalMonths = accumulationMonths + holdingMonths;
+            
+            const monthlyReturns = []; // Per tracciare alcune simulazioni per il grafico
+            const finalValues = [];
+            const maxDrawdowns = [];
+            
+            // Parametri per la distribuzione log-normale
+            // Convertiamo i parametri annuali in mensili
+            const monthlyExpectedReturn = Math.log(1 + expectedReturn) / 12;
+            const monthlyVolatility = volatility / Math.sqrt(12);
+            
+            // Simulazioni
+            for (let sim = 0; sim < simulations; sim++) {
+                let capital = initialInvestment * (1 - costPercentage); // Applica costo al versamento iniziale
+                let monthlyCapital = [capital];
+                let peak = capital;
+                let maxDrawdown = 0;
+                let currentMonthlyInvestment = monthlyInvestment * (1 - costPercentage); // Applica costo al versamento mensile
+                
+                // Fase di accumulo (con versamenti mensili)
+                for (let month = 0; month < accumulationMonths; month++) {
+                    // Adeguamento annuale all'inflazione
+                    if (adjustInflation && month % 12 === 0 && month > 0) {
+                        const year = Math.floor(month / 12);
+                        currentMonthlyInvestment = monthlyInvestment * (1 - costPercentage) * Math.pow(1.02, year);
+                    }
+                    
+                    // Aggiungi il versamento mensile all'inizio del mese
+                    capital += currentMonthlyInvestment;
+                    
+                    // Genera un rendimento casuale da una distribuzione log-normale
+                    // Il log-rendimento è normalmente distribuito
+                    const logReturn = monthlyExpectedReturn + monthlyVolatility * getNormalRandom();
+                    const monthlyReturn = Math.exp(logReturn) - 1;
+                    
+                    // Applica il rendimento al capitale
+                    capital *= (1 + monthlyReturn);
+                    
+                    // Aggiorna il picco e calcola il drawdown
+                    if (capital > peak) {
+                        peak = capital;
+                    } else {
+                        const drawdown = (peak - capital) / peak;
+                        if (drawdown > maxDrawdown) {
+                            maxDrawdown = drawdown;
+                        }
+                    }
+                    
+                    // Salva il capitale mensile per alcune simulazioni
+                    monthlyCapital.push(capital);
+                }
+                
+                // Fase di detenzione (senza versamenti, solo rendimenti)
+                for (let month = 0; month < holdingMonths; month++) {
+                    // Genera un rendimento casuale da una distribuzione log-normale
+                    const logReturn = monthlyExpectedReturn + monthlyVolatility * getNormalRandom();
+                    const monthlyReturn = Math.exp(logReturn) - 1;
+                    
+                    // Applica il rendimento al capitale
+                    capital *= (1 + monthlyReturn);
+                    
+                    // Aggiorna il picco e calcola il drawdown
+                    if (capital > peak) {
+                        peak = capital;
+                    } else {
+                        const drawdown = (peak - capital) / peak;
+                        if (drawdown > maxDrawdown) {
+                            maxDrawdown = drawdown;
+                        }
+                    }
+                    
+                    // Salva il capitale mensile per alcune simulazioni
+                    monthlyCapital.push(capital);
+                }
+                
+                // Calcola il totale versato (per il calcolo delle plusvalenze)
+                let totalContributed = initialInvestment * (1 - costPercentage);
+                if (adjustInflation) {
+                    let tempMonthlyInvestment = monthlyInvestment * (1 - costPercentage);
+                    for (let year = 0; year < investmentYears; year++) {
+                        const inflationFactor = Math.pow(1.02, year);
+                        const yearMonthlyInvestment = tempMonthlyInvestment * inflationFactor;
+                        const monthsThisYear = (year === investmentYears - 1) ? 
+                            accumulationMonths - year * 12 : 12;
+                        totalContributed += yearMonthlyInvestment * monthsThisYear;
+                    }
+                } else {
+                    totalContributed += monthlyInvestment * (1 - costPercentage) * accumulationMonths;
+                }
+                
+                // Applica la tassazione solo sulle plusvalenze
+                const gain = capital - totalContributed;
+                if (gain > 0) {
+                    capital = capital - gain * taxation;
+                }
+                
+                // Salva i risultati
+                finalValues.push(capital);
+                maxDrawdowns.push(maxDrawdown);
+                
+                // Salva alcune simulazioni per il grafico (massimo 50)
+                if (sim < 50) {
+                    monthlyReturns.push(monthlyCapital);
+                }
+            }
+            
+            return {
+                monthlyReturns,
+                finalValues,
+                maxDrawdowns,
+                totalMonths,
+                accumulationMonths,
+                holdingMonths
+            };
+        }
+        
+        // Funzione per generare numeri casuali da una distribuzione normale
+        function getNormalRandom() {
+            // Usa il metodo Box-Muller
+            let u = 0, v = 0;
+            while(u === 0) u = Math.random();
+            while(v === 0) v = Math.random();
+            return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+        }
+        
+        // Funzione per aggiornare i risultati testuali
+        function updateResults(results, totalInvested) {
+            const { finalValues, maxDrawdowns } = results;
+            
+            // Ordina i valori finali
+            const sortedFinalValues = [...finalValues].sort((a, b) => a - b);
+            const sortedDrawdowns = [...maxDrawdowns].sort((a, b) => a - b);
+            
+            // Calcola i percentili
+            const medianIndex = Math.floor(sortedFinalValues.length / 2);
+            const lowerIndex = Math.floor(sortedFinalValues.length * 0.025);
+            const upperIndex = Math.floor(sortedFinalValues.length * 0.975);
+            
+            // Calcola la mediana e l'intervallo di confidenza al 95% per il valore finale
+            const medianFinalValue = sortedFinalValues[medianIndex];
+            const lowerBound = sortedFinalValues[lowerIndex];
+            const upperBound = sortedFinalValues[upperIndex];
+            
+            // Calcola la mediana e l'intervallo di confidenza per il drawdown
+            const medianDrawdownIndex = Math.floor(sortedDrawdowns.length / 2);
+            const medianDrawdown = sortedDrawdowns[medianDrawdownIndex];
+            const drawdownLowerIndex = Math.floor(sortedDrawdowns.length * 0.025);
+            const drawdownUpperIndex = Math.floor(sortedDrawdowns.length * 0.975);
+            const drawdownLowerBound = sortedDrawdowns[drawdownLowerIndex];
+            const drawdownUpperBound = sortedDrawdowns[drawdownUpperIndex];
+            
+            // Calcola la probabilità di perdita
+            const lossCount = finalValues.filter(value => value < totalInvested).length;
+            const lossProbability = lossCount / finalValues.length;
+            
+            // Aggiorna gli elementi DOM
+            medianFinalValueElem.textContent = formatter.format(medianFinalValue);
+            confidenceIntervalElem.textContent = `${formatter.format(lowerBound)} - ${formatter.format(upperBound)}`;
+            medianDrawdownElem.textContent = percentFormatter.format(medianDrawdown);
+            lossProbabilityElem.textContent = percentFormatter.format(lossProbability);
+        }
+        
+        // Funzione per creare i grafici
+        function createCharts(results) {
+            const { monthlyReturns, finalValues, maxDrawdowns, totalMonths, accumulationMonths } = results;
+            
+            // Prepara i dati per i grafici
+            
+            // Grafico 1: Evoluzione del capitale (primi 50 percorsi)
+            const timeLabels = [];
+            for (let i = 0; i <= totalMonths; i++) {
+                const year = Math.floor(i / 12);
+                const month = i % 12;
+                if (i === accumulationMonths) {
+                    timeLabels.push(`Fine accumulo`);
+                } else if (i % 12 === 0) {
+                    timeLabels.push(`Anno ${year}`);
+                } else {
+                    timeLabels.push('');
+                }
+            }
+            
+            const capitalDatasets = [];
+            const colors = [
+                'rgba(52, 152, 219, 0.15)',
+                'rgba(46, 204, 113, 0.15)',
+                'rgba(155, 89, 182, 0.15)',
+                'rgba(241, 196, 15, 0.15)',
+                'rgba(230, 126, 34, 0.15)',
+                'rgba(231, 76, 60, 0.15)',
+                'rgba(26, 188, 156, 0.15)',
+                'rgba(149, 165, 166, 0.15)',
+                'rgba(22, 160, 133, 0.15)',
+                'rgba(39, 174, 96, 0.15)'
+            ];
+            
+            const borderColors = [
+                'rgba(52, 152, 219, 0.7)',
+                'rgba(46, 204, 113, 0.7)',
+                'rgba(155, 89, 182, 0.7)',
+                'rgba(241, 196, 15, 0.7)',
+                'rgba(230, 126, 34, 0.7)',
+                'rgba(231, 76, 60, 0.7)',
+                'rgba(26, 188, 156, 0.7)',
+                'rgba(149, 165, 166, 0.7)',
+                'rgba(22, 160, 133, 0.7)',
+                'rgba(39, 174, 96, 0.7)'
+            ];
+            
+            // Seleziona solo alcuni percorsi per non sovraccaricare il grafico
+            const step = Math.max(1, Math.floor(monthlyReturns.length / 10));
+            for (let i = 0; i < monthlyReturns.length; i += step) {
+                if (i >= 10) break; // Massimo 10 linee
+                
+                capitalDatasets.push({
+                    label: `Simulazione ${i+1}`,
+                    data: monthlyReturns[i],
+                    borderColor: borderColors[i % borderColors.length],
+                    backgroundColor: colors[i % colors.length],
+                    borderWidth: 1.5,
+                    fill: false,
+                    tension: 0.1,
+                    pointRadius: 0
+                });
+            }
+            
+            // Aggiungi una linea verticale per la fine del periodo di accumulo
+            if (accumulationMonths > 0 && accumulationMonths < totalMonths) {
+                capitalDatasets.push({
+                    label: 'Fine accumulo',
+                    data: Array(totalMonths + 1).fill(null).map((_, idx) => idx === accumulationMonths ? null : null),
+                    borderColor: 'rgba(231, 76, 60, 1)',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    fill: false,
+                    pointRadius: 0
+                });
+            }
+            
+            // Grafico 2: Distribuzione del capitale finale
+            // Calcola gli intervalli per l'istogramma
+            const minFinal = Math.min(...finalValues);
+            const maxFinal = Math.max(...finalValues);
+            const rangeFinal = maxFinal - minFinal;
+            const binCount = 25;
+            const binWidth = rangeFinal / binCount;
+            
+            const finalHistogram = new Array(binCount).fill(0);
+            finalValues.forEach(value => {
+                const binIndex = Math.min(Math.floor((value - minFinal) / binWidth), binCount - 1);
+                finalHistogram[binIndex]++;
+            });
+            
+            // Etichette per l'istogramma
+            const finalLabels = [];
+            const finalDataLabels = [];
+            for (let i = 0; i < binCount; i++) {
+                const binStart = minFinal + i * binWidth;
+                const binEnd = binStart + binWidth;
+                finalLabels.push(`${formatter.format(binStart)}`);
+                finalDataLabels.push(`${formatter.format(binStart)} - ${formatter.format(binEnd)}`);
+            }
+            
+            // Grafico 3: Distribuzione dei massimi drawdown
+            const minDrawdown = Math.min(...maxDrawdowns);
+            const maxDrawdown = Math.max(...maxDrawdowns);
+            const rangeDrawdown = maxDrawdown - minDrawdown;
+            const drawdownBinWidth = rangeDrawdown / binCount;
+            
+            const drawdownHistogram = new Array(binCount).fill(0);
+            maxDrawdowns.forEach(value => {
+                const binIndex = Math.min(Math.floor((value - minDrawdown) / drawdownBinWidth), binCount - 1);
+                drawdownHistogram[binIndex]++;
+            });
+            
+            // Etichette per l'istogramma dei drawdown
+            const drawdownLabels = [];
+            const drawdownDataLabels = [];
+            for (let i = 0; i < binCount; i++) {
+                const binStart = minDrawdown + i * drawdownBinWidth;
+                const binEnd = binStart + drawdownBinWidth;
+                drawdownLabels.push(`${percentFormatter.format(binStart)}`);
+                drawdownDataLabels.push(`${percentFormatter.format(binStart)} - ${percentFormatter.format(binEnd)}`);
+            }
+            
+            // Distruggi i grafici esistenti
+            if (capitalChart) capitalChart.destroy();
+            if (distributionChart) distributionChart.destroy();
+            if (drawdownChart) drawdownChart.destroy();
+            
+            // Crea il grafico dell'evoluzione del capitale
+            const capitalCtx = document.getElementById('capitalChart').getContext('2d');
+            capitalChart = new Chart(capitalCtx, {
+                type: 'line',
+                data: {
+                    labels: timeLabels,
+                    datasets: capitalDatasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Evoluzione del Capitale (esempio di percorsi)',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            },
+                            color: '#2c3e50'
+                        },
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `Valore: ${formatter.format(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tempo',
+                                font: {
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Capitale (€)',
+                                font: {
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return formatter.format(value);
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'nearest'
+                    }
+                }
+            });
+            
+            // Crea il grafico della distribuzione del capitale finale
+            const distributionCtx = document.getElementById('distributionChart').getContext('2d');
+            distributionChart = new Chart(distributionCtx, {
+                type: 'bar',
+                data: {
+                    labels: finalLabels,
+                    datasets: [{
+                        label: 'Numero di simulazioni',
+                        data: finalHistogram,
+                        backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Distribuzione del Capitale Finale',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            },
+                            color: '#2c3e50'
+                        },
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    const index = tooltipItems[0].dataIndex;
+                                    return finalDataLabels[index];
+                                },
+                                label: function(context) {
+                                    return `Frequenza: ${context.raw} simulazioni`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Capitale Finale (€)',
+                                font: {
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                callback: function(value, index) {
+                                    // Mostra solo alcune etichette per non sovraccaricare
+                                    return index % 4 === 0 ? finalLabels[index] : '';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Frequenza',
+                                font: {
+                                    weight: 'bold'
+                                }
+                            },
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Crea il grafico della distribuzione dei drawdown
+            const drawdownCtx = document.getElementById('drawdownChart').getContext('2d');
+            drawdownChart = new Chart(drawdownCtx, {
+                type: 'bar',
+                data: {
+                    labels: drawdownLabels,
+                    datasets: [{
+                        label: 'Numero di simulazioni',
+                        data: drawdownHistogram,
+                        backgroundColor: 'rgba(231, 76, 60, 0.7)',
+                        borderColor: 'rgba(231, 76, 60, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Distribuzione dei Massimi Drawdown',
+                            font: {
+                                size: 16,
+                                weight: 'bold'
+                            },
+                            color: '#2c3e50'
+                        },
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    const index = tooltipItems[0].dataIndex;
+                                    return drawdownDataLabels[index];
+                                },
+                                label: function(context) {
+                                    return `Frequenza: ${context.raw} simulazioni`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Massimo Drawdown (%)',
+                                font: {
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                callback: function(value, index) {
+                                    // Mostra solo alcune etichette per non sovraccaricare
+                                    return index % 4 === 0 ? drawdownLabels[index] : '';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Frequenza',
+                                font: {
+                                    weight: 'bold'
+                                }
+                            },
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Esegui una simulazione iniziale al caricamento della pagina
+        window.addEventListener('DOMContentLoaded', function() {
+            simulateBtn.click();
+        });
+    </script>
+</body>
+</html>
